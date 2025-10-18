@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,user-scalable=yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>📊 Crypto Data Downloader</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#000;color:#d1d4dc}
+#app{display:flex;flex-direction:column;width:100%;height:100%}
+.hdr{background:#131722;padding:16px;border-bottom:2px solid#2962ff;flex-shrink:0}
+.title{font-size:20px;font-weight:800;color:#2962ff}
+.subtitle{font-size:12px;color:#787b86;margin-top:4px}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px;background:#000}
+.card{background:#1e222d;border-radius:12px;padding:16px;margin-bottom:16px;border:1px solid#2a2e39}
+.card-title{font-size:16px;font-weight:800;color:#2962ff;margin-bottom:14px;text-transform:uppercase;letter-spacing:0.5px}
+.form-group{margin-bottom:14px}
+.label{font-size:12px;color:#787b86;margin-bottom:6px;font-weight:700;text-transform:uppercase;display:block}
+.input,select{width:100%;height:50px;background:#2a2e39;border:1px solid#363a45;border-radius:10px;color:#d1d4dc;font-size:15px;padding:0 14px;font-weight:600}
+.input:focus,select:focus{outline:none;border-color:#2962ff;box-shadow:0 0 0 3px rgba(41,98,255,0.1)}
+.btn{background:linear-gradient(135deg,#2962ff,#1e53e5);color:#fff;border:none;width:100%;height:56px;border-radius:12px;font-size:16px;font-weight:800;cursor:pointer;text-transform:uppercase;letter-spacing:0.8px;box-shadow:0 4px 16px rgba(41,98,255,0.4)}
+.btn:active{transform:scale(0.98)}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+.btn.download-ready{background:linear-gradient(135deg,#26a69a,#1d8378)}
+.status{padding:14px;border-radius:10px;font-size:14px;font-weight:700;text-align:center;margin-bottom:16px}
+.status.info{background:linear-gradient(135deg,#2196F3,#1976D2);color:#fff}
+.status.success{background:linear-gradient(135deg,#26a69a,#1d8378);color:#fff}
+.status.error{background:linear-gradient(135deg,#ef5350,#c62828);color:#fff}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#2a2e39;padding:14px;border-radius:10px;text-align:center;border:1px solid#363a45}
+.stat-label{font-size:10px;color:#787b86;margin-bottom:4px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+.stat-value{font-size:18px;color:#d1d4dc;font-weight:800}
+.hidden{display:none!important}
+.quick-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.quick-btn{background:#2a2e39;border:1px solid#363a45;color:#d1d4dc;padding:10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.quick-btn:active{background:#363a45}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="hdr">
+<div class="title">📊 Crypto Data Downloader</div>
+<div class="subtitle">Safe & Secure - Download OHLCV data</div>
+</div>
+<div class="content">
+<div class="card">
+<div class="card-title">⚙️ Exchange Settings</div>
+<div class="form-group">
+<label class="label">Exchange</label>
+<select id="exchange">
+<option value="binance">Binance Spot</option>
+<option value="binance-futures">Binance Futures USDT</option>
+<option value="bybit">Bybit</option>
+</select>
+</div>
+<div class="form-group">
+<label class="label">Trading Pair</label>
+<input type="text" class="input" id="symbol" value="BTCUSDT" placeholder="e.g., BTCUSDT, ETHUSDT">
+<div class="quick-picks">
+<button class="quick-btn" onclick="setSymbol('BTCUSDT')">BTC</button>
+<button class="quick-btn" onclick="setSymbol('ETHUSDT')">ETH</button>
+<button class="quick-btn" onclick="setSymbol('BNBUSDT')">BNB</button>
+<button class="quick-btn" onclick="setSymbol('SOLUSDT')">SOL</button>
+<button class="quick-btn" onclick="setSymbol('XRPUSDT')">XRP</button>
+<button class="quick-btn" onclick="setSymbol('ADAUSDT')">ADA</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="card-title">📈 Timeframe & Date Range</div>
+<div class="form-group">
+<label class="label">Timeframe</label>
+<select id="timeframe">
+<option value="1m">1 Minute</option>
+<option value="3m">3 Minutes</option>
+<option value="5m">5 Minutes</option>
+<option value="15m" selected>15 Minutes</option>
+<option value="30m">30 Minutes</option>
+<option value="1h">1 Hour</option>
+<option value="2h">2 Hours</option>
+<option value="4h">4 Hours</option>
+<option value="6h">6 Hours</option>
+<option value="12h">12 Hours</option>
+<option value="1d">1 Day</option>
+<option value="1w">1 Week</option>
+</select>
+</div>
+<div class="form-group">
+<label class="label">Start Date</label>
+<input type="date" class="input" id="startDate" value="2024-01-01">
+</div>
+<div class="form-group">
+<label class="label">End Date</label>
+<input type="date" class="input" id="endDate">
+</div>
+</div>
+
+<div id="downloadStatus"></div>
+
+<button class="btn" id="fetchBtn" onclick="fetchData()">📥 FETCH DATA</button>
+
+<div class="card hidden" id="downloadStats">
+<div class="card-title">📊 Data Ready!</div>
+<div class="stat-grid">
+<div class="stat">
+<div class="stat-label">Total Candles</div>
+<div class="stat-value" id="totalCandles">0</div>
+</div>
+<div class="stat">
+<div class="stat-label">File Size</div>
+<div class="stat-value" id="fileSize">0 KB</div>
+</div>
+<div class="stat">
+<div class="stat-label">First Date</div>
+<div class="stat-value" id="firstDate">-</div>
+</div>
+<div class="stat">
+<div class="stat-label">Last Date</div>
+<div class="stat-value" id="lastDate">-</div>
+</div>
+</div>
+<button class="btn download-ready" id="downloadBtn" onclick="downloadFile()" style="margin-top:16px">💾 DOWNLOAD CSV FILE</button>
+</div>
+</div>
+</div>
+
+<script>
+let preparedData=null;
+let preparedFilename='';
+
+document.getElementById('endDate').valueAsDate=new Date();
+
+function setSymbol(s){document.getElementById('symbol').value=s;}
+
+async function fetchData(){
+const btn=document.getElementById('fetchBtn');
+const symbol=document.getElementById('symbol').value.toUpperCase().trim();
+const tf=document.getElementById('timeframe').value;
+const start=new Date(document.getElementById('startDate').value).getTime();
+const end=new Date(document.getElementById('endDate').value).getTime();
+
+if(!symbol){
+document.getElementById('downloadStatus').innerHTML='<div class="status error">❌ Please enter a trading pair</div>';
+return;
+}
+
+if(start>=end){
+document.getElementById('downloadStatus').innerHTML='<div class="status error">❌ Invalid date range</div>';
+return;
+}
+
+btn.disabled=true;
+btn.textContent='⏳ FETCHING...';
+document.getElementById('downloadStatus').innerHTML='<div class="status info">⏳ Fetching data from Binance API...</div>';
+document.getElementById('downloadStats').classList.add('hidden');
+
+try{
+const data=await fetchBinanceData(symbol,tf,start,end);
+if(!data||!data.length)throw new Error('No data received');
+
+const csv='timestamp,open,high,low,close,volume\n'+data.map(d=>
+`${new Date(d[0]).toISOString()},${d[1]},${d[2]},${d[3]},${d[4]},${d[5]}`
+).join('\n');
+
+const blob=new Blob([csv],{type:'text/csv'});
+preparedData=blob;
+preparedFilename=`${symbol}_${tf}_${new Date().toISOString().split('T')[0]}.csv`;
+
+document.getElementById('downloadStatus').innerHTML='<div class="status success">✅ Data Ready! Click Download button below.</div>';
+document.getElementById('downloadStats').classList.remove('hidden');
+document.getElementById('totalCandles').textContent=data.length.toLocaleString();
+document.getElementById('fileSize').textContent=Math.round(blob.size/1024).toLocaleString()+' KB';
+document.getElementById('firstDate').textContent=new Date(data[0][0]).toLocaleDateString();
+document.getElementById('lastDate').textContent=new Date(data[data.length-1][0]).toLocaleDateString();
+
+setTimeout(()=>document.getElementById('downloadStatus').innerHTML='',5000);
+}catch(err){
+document.getElementById('downloadStatus').innerHTML=`<div class="status error">❌ Error: ${err.message}</div>`;
+preparedData=null;
+}finally{
+btn.disabled=false;
+btn.textContent='📥 FETCH DATA';
+}
+}
+
+function downloadFile(){
+if(!preparedData){
+alert('No data to download! Please fetch data first.');
+return;
+}
+
+const url=URL.createObjectURL(preparedData);
+const a=document.createElement('a');
+a.href=url;
+a.download=preparedFilename;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+
+document.getElementById('downloadStatus').innerHTML='<div class="status success">✅ File Downloaded!</div>';
+setTimeout(()=>document.getElementById('downloadStatus').innerHTML='',3000);
+}
+
+async function fetchBinanceData(symbol,interval,startTime,endTime){
+const limit=1000;
+let allData=[];
+let currentStart=startTime;
+let attempts=0;
+const maxAttempts=100;
+
+while(currentStart<endTime&&attempts<maxAttempts){
+const url=`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&startTime=${currentStart}&limit=${limit}`;
+const res=await fetch(url);
+if(!res.ok)throw new Error('API request failed: '+res.status);
+const data=await res.json();
+if(!data||!data.length)break;
+allData=allData.concat(data);
+document.getElementById('downloadStatus').innerHTML=`<div class="status info">⏳ Fetched ${allData.length.toLocaleString()} candles...</div>`;
+currentStart=data[data.length-1][0]+1;
+if(data.length<limit)break;
+await new Promise(r=>setTimeout(r,250));
+attempts++;
+}
+
+return allData.filter(d=>d[0]<=endTime);
+}
+</script>
+</body>
+</html>
